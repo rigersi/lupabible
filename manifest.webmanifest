@@ -41,12 +41,6 @@
       "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Shënimet / Notes",
-      "short_name": "Shënimet",
-      "url": "./#/notes",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
       "name": "Librat / Books",
       "short_name": "Librat",
       "url": "./#/books",
