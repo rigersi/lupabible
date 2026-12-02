@@ -525,7 +525,10 @@ q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const tx=(m,f)=>new Promise((r,j)=>{try{const tr=db.transaction("items",m),q=f(tr.objectStore("items"));tr.oncomplete=()=>r(q.result);tr.onerror=()=>j(tr.error||q.error);tr.onabort=()=>j(tr.error||new Error("Transaction aborted"))}catch(e){j(e)}});
 const deletionMarkerId="__backup_deletion_marker__";
 // Record a deletion in the same transaction, but only when an item existed.
-function deleteTracked(store,id){const q=store.get(id);q.onsuccess=()=>{if(q.result&&q.result.type!=="recent")store.put({id:deletionMarkerId,type:"backup-meta",token:crypto.randomUUID()})};return store.delete(id)}
+function deleteTracked(store,id){const q=store.get(id);q.onsuccess=()=>{if(q.result&&q.result.type!=="recent"){
+// A newly created item that was never in the last backup leaves no deletion to export.
+let backedIds=null;try{const saved=JSON.parse(ls("lastBackupIds"));if(saved&&saved.exportedAt===ls("lastExport")&&Array.isArray(saved.ids))backedIds=new Set(saved.ids)}catch(e){}
+if(!backedIds||backedIds.has(id))store.put({id:deletionMarkerId,type:"backup-meta",token:crypto.randomUUID()})}};return store.delete(id)}
 Object.assign(I.en,{storageAccessError:"Lupa cannot read saved data on this device. Keep this page open and copy any unsaved text somewhere safe.",storageRetry:"Try storage again",backupUnsavedError:"Some text has not been saved to this device and cannot be included in a backup. Keep this page open and copy it somewhere safe."});
 Object.assign(I.sq,{storageAccessError:"Lupa nuk mund të lexojë të dhënat e ruajtura në këtë pajisje. Mbaje këtë faqe hapur dhe kopjo tekstin e paruajtur në një vend të sigurt.",storageRetry:"Provo përsëri ruajtjen",backupUnsavedError:"Disa tekste nuk janë ruajtur në këtë pajisje dhe nuk mund të përfshihen në kopjen rezervë. Mbaje këtë faqe hapur dhe kopjoji në një vend të sigurt."});
 let storageReadFailed=false;
@@ -880,8 +883,9 @@ Object.assign(I.en,{backupDownloadError:"The backup file could not be downloaded
 Object.assign(I.sq,{backupDownloadError:"Skedari i kopjes rezervë nuk u shkarkua. Provo përsëri.",backupReadError:"Kopja rezervë nuk u krijua sepse Lupa nuk mundi të lexojë të dhënat e ruajtura në këtë pajisje. Kontrollo ruajtjen në pajisje dhe provo përsëri."});
 async function doSave(){let snapshot,f;const snapshotTime=Date.now();if(failedAutosaves.size){alert(t("backupUnsavedError"));return}try{if(!db)throw Error("Storage unavailable");snapshot=await allRaw();if(failedAutosaves.size){alert(t("backupUnsavedError"));return}f=new File([JSON.stringify({app:"bible-study",schema:1,exportedAt:new Date().toISOString(),items:snapshot.filter(i=>i.id!==deletionMarkerId)},null,1)],"bible-study-backup.json",{type:"application/json"})}catch(e){alert(t("backupReadError"));return}
 const marker=snapshot.find(i=>i.id===deletionMarkerId),deletionToken=marker?.token||"";
-try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"bible-study-backup"});ls("lastExport",snapshotTime);ls("lastDeletionExport",deletionToken);bnr();return}}catch(e){if(e&&e.name==="AbortError")return}
-try{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();ls("lastExport",snapshotTime);ls("lastDeletionExport",deletionToken);bnr()}catch(e){alert(t("backupDownloadError"))}}
+const markExport=()=>{ls("lastBackupIds",JSON.stringify({exportedAt:String(snapshotTime),ids:snapshot.filter(i=>i.id!==deletionMarkerId&&i.type!=="recent").map(i=>i.id)}));ls("lastExport",snapshotTime);ls("lastDeletionExport",deletionToken);bnr()};
+try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"bible-study-backup"});markExport();return}}catch(e){if(e&&e.name==="AbortError")return}
+try{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();markExport()}catch(e){alert(t("backupDownloadError"))}}
 addEventListener("beforeunload",e=>{if(UNS||failedAutosaves.size){e.preventDefault();e.returnValue=""}});
 let PL=[],XC={},LIM=24,LK="",NCON=0;const xcFailures=new Set();
 function lks(){const e=$("#lks");if(e)e.innerHTML=chk()?"":`<a href="#/study" data-go="lk">${t("links")}${NCON>=0?" ("+NCON+")":""} \u2193</a><a href="#/study" data-go="rs">${t("lib")} (${resFor().length}) \u2193</a>`}
