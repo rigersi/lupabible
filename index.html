@@ -123,7 +123,8 @@ main.home-page{background:linear-gradient(#142644e8,#142644f0),url("data:image/w
 @media(max-width:640px){
  .journey-scene:after{background:linear-gradient(180deg,#0b18304d 0%,transparent 40%,#0b183025 100%)}
  .journey-step{align-items:flex-start;padding:1rem 1rem 1.5rem}
- .journey-step:nth-child(2){align-items:flex-end}
+ .journey-step:nth-child(2){align-items:flex-start}
+ .journey-visual.two{background-position:center top}
  .journey-text,.journey-step:nth-child(2) .journey-text{position:sticky;top:calc(var(--header-height,65px) + 1rem);width:min(100%,24rem);max-width:24rem;background:#0b18309e;border:1px solid #ffffff38;border-radius:14px;padding:.85rem 1rem;box-shadow:0 10px 30px #08132225;backdrop-filter:blur(3px);text-shadow:0 1px 3px #071122}
  .journey-text h1,.journey-text h2,.journey-step:nth-child(2) .journey-text h2{font-size:clamp(1.55rem,6.5vw,2.1rem);margin:.35rem 0}
  .journey-text p{font-size:.87rem;line-height:1.4;margin:.45rem 0}
@@ -399,7 +400,7 @@ window.__mountJourney=function(root){
   };
   // Cover-fit with a per-shot vertical anchor: how far down the photograph the visible window sits.
   const ANCHOR=[.62,.60,.62,.93];
-  const fit=(t,i)=>{const ia=t.image.width/t.image.height,ca=w/h,m=1/1.07,f=ca>ia?[m,ia/ca*m]:[ca/ia*m,m];return [f[0],f[1],0,(ANCHOR[i]-.5)*(1-f[1])]};
+  const fit=(t,i)=>{const ia=t.image.width/t.image.height,ca=w/h,m=1/1.07,f=ca>ia?[m,ia/ca*m]:[ca/ia*m,m];return [f[0],f[1],0,((portrait&&i===1?.25:ANCHOR[i])-.5)*(1-f[1])]};
   const resize=()=>{const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;w=r.width;h=r.height;
     renderer.setSize(w,h,false);U.aspect.value=w/h;const p=w/h<.9;if(p!==portrait||!tex.length){portrait=p;load()}};
 
