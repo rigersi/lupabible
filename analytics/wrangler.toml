@@ -1,0 +1,15 @@
+name = "lupa-private-analytics"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Create a D1 database and add its binding here before deploying:
+[[d1_databases]]
+binding = "DB"
+database_name = "lupa-analytics"
+database_id = "276925f8-5f70-46ec-b04f-72e1d7219d9e"
+# [vars]
+# SITE_ORIGIN = "https://lupabible.com"
+# ACCESS_TEAM_DOMAIN = "https://YOUR_TEAM.cloudflareaccess.com"
+# ACCESS_AUD = "YOUR_ACCESS_APPLICATION_AUDIENCE"
+[triggers]
+crons = ["0 3 * * *"]
