@@ -1,3 +1,2 @@
-// Leave empty until the private Worker is deployed, its privacy notice and
-// Access policy are reviewed, and tracking has been explicitly enabled.
-window.LUPA_ANALYTICS_ENDPOINT = '';
+// Enable only after the Worker, Access policy, and privacy notice are reviewed.
+window.LUPA_ANALYTICS_ENDPOINT = 'https://lupa-private-analytics.rigersiduka.workers.dev';
