@@ -6,3 +6,13 @@ const workerPromise=import(pathToFileURL(path.join(__dirname,'../analytics/worke
 const env={DB:{prepare(){return {bind(){return this}}},batch:async()=>{}},SITE_ORIGIN:'https://example.com',ACCESS_TEAM_DOMAIN:'https://example.cloudflareaccess.com',ACCESS_AUD:'audience'};
 test('analytics fails closed without configuration or Access identity',async()=>{const worker=await workerPromise;assert.equal((await worker.fetch(new Request('https://worker.example/private/dashboard'),{})).status,503);assert.equal((await worker.fetch(new Request('https://worker.example/private/dashboard'),env)).status,401);assert.equal((await worker.fetch(new Request('https://worker.example/private/api/stats'),env)).status,401)});
 test('analytics event rejects other origins and invalid payloads',async()=>{const worker=await workerPromise;const make=(origin,body)=>new Request('https://worker.example/api/event',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal((await worker.fetch(make('https://other.example',{id:'bad',action:'active'}),env)).status,403);assert.equal((await worker.fetch(make('https://example.com',{id:'bad',action:'active'}),env)).status,400);assert.equal((await worker.fetch(make('https://example.com',{id:'00000000-0000-4000-8000-000000000000',action:'active'}),env)).status,200)});
+test('browser analytics starts by default, allows deletion and respects opt-out',async()=>{
+ const {JSDOM}=require('jsdom');const fs=require('node:fs');
+ const code=fs.readFileSync(path.join(__dirname,'../analytics/client.js'),'utf8');
+ const dom=new JSDOM('<html lang="en"><body><header><div class="tools"></div></header></body></html>',{url:'https://example.com',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,calls=[];w.LUPA_ANALYTICS_ENDPOINT='https://worker.example';w.fetch=async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true}};
+ w.eval(code);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));await new Promise(r=>setTimeout(r,10));
+ assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'yes');assert.equal(calls[0].action,'active');
+ w.document.querySelector('.analytics-popover button').click();await new Promise(r=>setTimeout(r,10));assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'no');assert.equal(calls.at(-1).action,'delete');
+ dom.window.close();
+});
