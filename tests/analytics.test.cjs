@@ -1,0 +1,8 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const workerPromise=import(pathToFileURL(path.join(__dirname,'../analytics/worker.js'))).then(m=>m.default);
+const env={DB:{prepare(){return {bind(){return this}}},batch:async()=>{}},SITE_ORIGIN:'https://example.com',ACCESS_TEAM_DOMAIN:'https://example.cloudflareaccess.com',ACCESS_AUD:'audience'};
+test('analytics fails closed without configuration or Access identity',async()=>{const worker=await workerPromise;assert.equal((await worker.fetch(new Request('https://worker.example/private/dashboard'),{})).status,503);assert.equal((await worker.fetch(new Request('https://worker.example/private/dashboard'),env)).status,401);assert.equal((await worker.fetch(new Request('https://worker.example/private/api/stats'),env)).status,401)});
+test('analytics event rejects other origins and invalid payloads',async()=>{const worker=await workerPromise;const make=(origin,body)=>new Request('https://worker.example/api/event',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal((await worker.fetch(make('https://other.example',{id:'bad',action:'active'}),env)).status,403);assert.equal((await worker.fetch(make('https://example.com',{id:'bad',action:'active'}),env)).status,400);assert.equal((await worker.fetch(make('https://example.com',{id:'00000000-0000-4000-8000-000000000000',action:'active'}),env)).status,200)});
