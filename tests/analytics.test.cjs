@@ -16,3 +16,10 @@ test('browser analytics starts by default, allows deletion and respects opt-out'
  w.document.querySelector('.analytics-popover button').click();await new Promise(r=>setTimeout(r,10));assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'no');assert.equal(calls.at(-1).action,'delete');
  dom.window.close();
 });
+test('analytics can be re-enabled while a deletion is waiting for a connection',async()=>{
+ const {JSDOM}=require('jsdom'),fs=require('node:fs');const code=fs.readFileSync(path.join(__dirname,'../analytics/client.js'),'utf8');
+ const dom=new JSDOM('<html lang="en"><body><header><div class="tools"></div></header></body></html>',{url:'https://example.com',runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window;
+ w.LUPA_ANALYTICS_ENDPOINT='https://worker.example';w.fetch=async(url,opts)=>{if(JSON.parse(opts.body).action==='delete')throw Error('offline');return {ok:true}};
+ w.eval(code);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));await new Promise(r=>setTimeout(r,10));w.document.querySelector('.analytics-popover button').click();await new Promise(r=>setTimeout(r,10));
+ const button=w.document.querySelector('.analytics-popover button');assert.equal(button.disabled,false);assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'no');button.click();assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'yes');assert(w.localStorage.getItem('lupa-analytics-delete-v1'));dom.window.close();
+});

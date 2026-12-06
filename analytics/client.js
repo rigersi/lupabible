@@ -9,12 +9,15 @@
   const send=(id,action)=>fetch(origin+'/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action}),credentials:'omit',cache:'no-store',keepalive:true}).then(r=>{if(!r.ok)throw Error('Analytics request failed')});
   const uuid=()=>{try{return crypto.randomUUID()}catch{return null}};
   let lastInteraction=Date.now(),lastSent=0,render=()=>{};
-  const removePending=async()=>{const id=get(pendingKey);if(!id||!navigator.onLine)return;try{await send(id,'delete');del(pendingKey);render()}catch{}};
+  const pendingList=()=>{const raw=get(pendingKey);if(!raw)return [];try{const list=JSON.parse(raw);return Array.isArray(list)?list.filter(x=>typeof x==='string'):[raw]}catch{return [raw]}};
+  const savePending=ids=>ids.length?set(pendingKey,JSON.stringify(ids)):(del(pendingKey),true);
+  let removing=false;
+  const removePending=async()=>{if(removing||!navigator.onLine)return;removing=true;try{for(const id of pendingList()){try{await send(id,'delete');savePending(pendingList().filter(x=>x!==id));render()}catch{break}}}finally{removing=false}};
   const initialize=()=>{if(get(choiceKey)!==null||get(pendingKey))return;const id=uuid();if(id&&set(idKey,id)){if(!set(choiceKey,'yes'))del(idKey)}};
   const pulse=()=>{if(get(choiceKey)!=='yes'||document.visibilityState!=='visible'||!navigator.onLine||Date.now()-lastInteraction>300000||Date.now()-lastSent<55000)return;const id=get(idKey);if(!id)return;lastSent=Date.now();send(id,'active').catch(()=>{})};
   for(const event of ['pointerdown','keydown','scroll','touchstart'])addEventListener(event,()=>{lastInteraction=Date.now();pulse()},{passive:true});
   addEventListener('online',()=>{removePending();pulse()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastInteraction=Date.now();pulse()}});
-  setInterval(pulse,60000);
+  setInterval(()=>{removePending();pulse()},60000);
   const panel=document.createElement('details');panel.className='analytics-control';
   const summary=document.createElement('summary');const body=document.createElement('div');body.className='analytics-popover';panel.append(summary,body);
   render=()=>{
@@ -25,9 +28,9 @@
     const text=sq?'Lupa përdor një identifikues të shfletuesit për të numëruar përdorimin dhe shtetin për statistikë. Nuk dërgohen shënime apo pjesë biblike. Mund t’i çaktivizosh statistikat nëse dëshiron.':'Lupa uses a browser identifier to count usage and country for statistics. No notes or Bible passages are sent. You can turn off analytics if you wish.';
     body.replaceChildren();const p=document.createElement('p');p.textContent=text;body.append(p);
     const status=document.createElement('p');status.textContent=pending?(sq?'Kërkesa për fshirje do të provohet përsëri kur të lidheni.':'Deletion will be retried when connected.'):(yes?(sq?'Statistikat janë aktive.':'Analytics is on.'):(sq?'Statistikat janë joaktive.':'Analytics is off.'));body.append(status);
-    const button=document.createElement('button');button.type='button';button.textContent=yes?(sq?'Çaktivizo':'Turn off'):(sq?'Aktivizo':'Turn on');button.disabled=pending;
+    const button=document.createElement('button');button.type='button';button.textContent=yes?(sq?'Çaktivizo':'Turn off'):(sq?'Aktivizo':'Turn on');button.disabled=false;
     button.addEventListener('click',()=>{
-      if(yes){const id=get(idKey);if(id&&!set(pendingKey,id))return;set(choiceKey,'no');del(idKey);render();removePending()}
+      if(yes){const id=get(idKey);if(id&&!savePending([...new Set([...pendingList(),id])]))return;set(choiceKey,'no');del(idKey);render();removePending()}
       else{const id=uuid();if(!id||!set(idKey,id)||!set(choiceKey,'yes')){del(idKey);return}lastInteraction=Date.now();lastSent=0;render();pulse()}
     });body.append(button);
   };
