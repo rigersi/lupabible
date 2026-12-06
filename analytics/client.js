@@ -31,7 +31,7 @@
       else{const id=uuid();if(!id||!set(idKey,id)||!set(choiceKey,'yes')){del(idKey);return}lastInteraction=Date.now();lastSent=0;render();pulse()}
     });body.append(button);
   };
-  const mount=()=>{const tools=document.querySelector('header .tools');if(!tools)return;tools.append(panel);initialize();render();removePending();pulse()};
+  const mount=()=>{const tools=document.querySelector('header .tools');if(!tools)return;tools.append(panel);initialize();render();if(document.querySelector('#home-controls'))window.placeLupaControls?.(true);removePending();pulse()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
