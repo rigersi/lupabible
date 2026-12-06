@@ -1,6 +1,6 @@
 # Private Lupa usage dashboard (not deployed)
 
-This is an optional, consent-based Cloudflare Worker + D1 implementation. It is **disabled by default**: `config.js` contains no endpoint. Until a Worker is deployed and that value is set, the website sends no analytics and shows no consent control. This checkout alone does not create Cloudflare resources or a live dashboard.
+This is an optional, consent-based Cloudflare Worker + D1 implementation. The endpoint in `config.js` enables the optional consent control when published; no analytics are sent until a user opts in. A deployed Worker, D1 and Access policy are required. Review privacy and deployment safeguards before publishing this configuration.
 
 ## What it measures
 

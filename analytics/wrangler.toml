@@ -1,6 +1,8 @@
 name = "lupa-private-analytics"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+# Keep variables set in the Cloudflare dashboard on subsequent deployments.
+keep_vars = true
 
 # Create a D1 database and add its binding here before deploying:
 [[d1_databases]]
