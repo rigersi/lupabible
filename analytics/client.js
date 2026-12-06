@@ -21,13 +21,13 @@
   const panel=document.createElement('details');panel.className='analytics-control';
   const summary=document.createElement('summary');const body=document.createElement('div');body.className='analytics-popover';panel.append(summary,body);
   render=()=>{
-    const sq=document.documentElement.lang!=='en',yes=get(choiceKey)==='yes',pending=!!get(pendingKey);
+    const sq=document.documentElement.lang!=='en',yes=get(choiceKey)==='yes';
     panel.dataset.state=yes?'on':'off';
     summary.textContent=yes?(sq?'Aktive':'Active'):(sq?'Joaktive':'Inactive');
     summary.setAttribute('aria-label',sq?'Cilësimet e statistikave':'Analytics settings');
-    const text=sq?'Lupa përdor një identifikues të shfletuesit për të numëruar përdorimin dhe shtetin për statistikë. Nuk dërgohen shënime apo pjesë biblike. Mund t’i çaktivizosh statistikat nëse dëshiron.':'Lupa uses a browser identifier to count usage and country for statistics. No notes or Bible passages are sent. You can turn off analytics if you wish.';
+    const text=sq?'Lupa përdor një identifikues të shfletuesit për të numëruar përdorimin dhe shtetin për statistikë. Nuk dërgohen shënime apo pjesë biblike. Mund t’i çaktivizosh statistikat nëse dëshiron.':'Lupa uses a browser identifier to count usage and country for statistics. No notes or Bible passages are sent. You can turn this off if you wish.';
     body.replaceChildren();const p=document.createElement('p');p.textContent=text;body.append(p);
-    const status=document.createElement('p');status.textContent=pending?(sq?'Kërkesa për fshirje do të provohet përsëri kur të lidheni.':'Deletion will be retried when connected.'):(yes?(sq?'Statistikat janë aktive.':'Analytics is on.'):(sq?'Statistikat janë joaktive.':'Analytics is off.'));body.append(status);
+    const status=document.createElement('p');status.textContent=yes?(sq?'Statistikat janë aktive.':'Analytics is on.'):(sq?'Statistikat janë joaktive.':'Analytics is off.');body.append(status);
     const button=document.createElement('button');button.type='button';button.textContent=yes?(sq?'Çaktivizo':'Turn off'):(sq?'Aktivizo':'Turn on');button.disabled=false;
     button.addEventListener('click',()=>{
       if(yes){const id=get(idKey);if(id&&!savePending([...new Set([...pendingList(),id])]))return;set(choiceKey,'no');del(idKey);render();removePending()}
