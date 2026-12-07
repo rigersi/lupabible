@@ -522,6 +522,15 @@ body.at-search header .tools{display:none}
 #nv .nav-indicator{position:absolute;left:0;top:.35rem;bottom:calc(.35rem + env(safe-area-inset-bottom,0px));width:0;border-radius:12px;background:var(--ac);box-shadow:0 3px 12px #172c5040;pointer-events:none}
 #nv a{position:relative;z-index:1}#nv a[aria-current=page]{background:transparent;color:var(--on);box-shadow:none}
 @media(prefers-reduced-motion:no-preference){#nv .nav-indicator[data-ready]{transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1),background-color .2s}#nv a{transition:color .2s ease}}
+/* Use more of a wide screen without changing text sizes or phone layouts. */
+@media(min-width:1100px){
+ main:not(.home-page),main.study-page:not(.home-page),main.library-page:not(.home-page){width:94%;max-width:1440px}
+ .home-page>.card{width:min(1320px,92%)}
+ .home-page .journey-text{width:min(44vw,42rem);max-width:42rem}
+ .home-page .journey-text p{max-width:42rem}
+ .home-page .journey-next .journey-verse{width:min(90%,46rem);max-width:46rem}
+ .home-page .home-controls{max-width:760px}
+}
 </style>
 </head>
 <body>
