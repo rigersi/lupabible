@@ -23,3 +23,9 @@ test('analytics can be re-enabled while a deletion is waiting for a connection',
  w.eval(code);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));await new Promise(r=>setTimeout(r,10));w.document.querySelector('.analytics-popover button').click();await new Promise(r=>setTimeout(r,10));
  const button=w.document.querySelector('.analytics-popover button');assert.equal(button.disabled,false);assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'no');button.click();assert.equal(w.localStorage.getItem('lupa-analytics-choice-v1'),'yes');assert(w.localStorage.getItem('lupa-analytics-delete-v1'));dom.window.close();
 });
+test('dashboard displays each metric and chart once, with safe labels and a working refresh',async()=>{
+ const {JSDOM}=require('jsdom');const {dashboardHtml}=await import(pathToFileURL(path.join(__dirname,'../analytics/worker.js')));
+ let calls=0;const data={total:3,active:1,estimatedMinutes30d:18,hourly:[{hour:1,devices:2}],daily:[{day:'2026-12-07',devices:3}],countries:[{country:'AL',devices:3},{country:'<img src=x>',devices:1}]};
+ const dom=new JSDOM(dashboardHtml,{url:'https://worker.example/private/dashboard',runScripts:'dangerously',beforeParse(w){w.fetch=async()=>{calls++;return {ok:true,json:async()=>data}}}});await new Promise(r=>setTimeout(r,20));
+ const d=dom.window.document;assert.equal(d.querySelectorAll('.metric').length,3);assert.equal(d.querySelectorAll('.panel').length,3);assert.equal(d.querySelectorAll('.panel h3').length,3);assert.match(d.querySelector('.charts').textContent,/2026-12-07/);assert.match(d.querySelector('.charts').textContent,/01:00/);assert.equal(d.querySelectorAll('.charts img').length,0);assert.match(d.querySelector('.metric-value').textContent,/3/);d.querySelector('#refresh').click();await new Promise(r=>setTimeout(r,20));assert.equal(calls,2);dom.window.close();
+});
