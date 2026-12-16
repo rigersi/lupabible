@@ -18,23 +18,24 @@ async function authorized(request,env){
   }catch{return false}
 }
 // Idempotent initialization keeps existing D1 deployments working without a manual migration.
-const ensureDepthTable=env=>env.DB.prepare('CREATE TABLE IF NOT EXISTS study_depth_events (device_id TEXT NOT NULL, day INTEGER NOT NULL, level TEXT NOT NULL, PRIMARY KEY (device_id, day, level))').run();
+const ensureDepthTable=env=>env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS study_depth_events (device_id TEXT NOT NULL, day INTEGER NOT NULL, level TEXT NOT NULL, PRIMARY KEY (device_id, day, level))'),env.DB.prepare('CREATE TABLE IF NOT EXISTS study_depth_minutes (device_id TEXT NOT NULL, minute INTEGER NOT NULL, level TEXT NOT NULL, PRIMARY KEY (device_id, minute, level))')]);
 async function event(request,env){
   const headers=cors(request,env);if(!headers)return json({error:'Forbidden'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
   if(request.method!=='POST')return json({error:'Method not allowed'},405,headers);
   if(Number(request.headers.get('Content-Length')||0)>512)return json({error:'Too large'},413,headers);
   let input;try{const text=await request.text();if(text.length>512)throw Error();input=JSON.parse(text)}catch{return json({error:'Invalid request'},400,headers)}
-  if(!input||!UUID.test(input.id)||!['active','delete','depth'].includes(input.action))return json({error:'Invalid request'},400,headers);
-  if(input.action==='depth'){
+  if(!input||!UUID.test(input.id)||!['active','delete','depth','depth-activity'].includes(input.action))return json({error:'Invalid request'},400,headers);
+  if(input.action==='depth'||input.action==='depth-activity'){
     if(!['simple','moderate','deep'].includes(input.level)||Object.keys(input).some(k=>!['id','action','level'].includes(k)))return json({error:'Invalid request'},400,headers);
     await ensureDepthTable(env);
-    await env.DB.prepare('INSERT OR IGNORE INTO study_depth_events (device_id,day,level) VALUES (?,?,?)').bind(input.id,Math.floor(Date.now()/86400000),input.level).run();
+    if(input.action==='depth-activity')await env.DB.prepare('INSERT OR IGNORE INTO study_depth_minutes (device_id,minute,level) VALUES (?,?,?)').bind(input.id,Math.floor(Date.now()/60000),input.level).run();
+    else await env.DB.prepare('INSERT OR IGNORE INTO study_depth_events (device_id,day,level) VALUES (?,?,?)').bind(input.id,Math.floor(Date.now()/86400000),input.level).run();
     return json({ok:true},200,headers);
   }
   if(input.action==='delete'){
     await ensureDepthTable(env);
-    await env.DB.batch([env.DB.prepare('DELETE FROM study_depth_events WHERE device_id=?').bind(input.id),env.DB.prepare('DELETE FROM activity_minutes WHERE device_id=?').bind(input.id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(input.id)]);
+    await env.DB.batch([env.DB.prepare('DELETE FROM study_depth_events WHERE device_id=?').bind(input.id),env.DB.prepare('DELETE FROM study_depth_minutes WHERE device_id=?').bind(input.id),env.DB.prepare('DELETE FROM activity_minutes WHERE device_id=?').bind(input.id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(input.id)]);
     return json({ok:true},200,headers);
   }
   const now=Math.floor(Date.now()/1000),minute=Math.floor(now/60),country=/^[A-Z]{2}$/.test(request.cf?.country||'')?request.cf.country:null;
@@ -54,7 +55,7 @@ async function stats(env){
     env.DB.prepare("SELECT CAST(strftime('%H',minute*60,'unixepoch') AS INTEGER) AS hour,COUNT(*) AS minutes,COUNT(DISTINCT device_id) AS devices FROM activity_minutes WHERE minute>=? GROUP BY hour ORDER BY hour").bind(since).all(),
     env.DB.prepare("SELECT date(minute*60,'unixepoch') AS day,COUNT(*) AS minutes,COUNT(DISTINCT device_id) AS devices FROM activity_minutes WHERE minute>=? GROUP BY day ORDER BY day").bind(since).all(),
     env.DB.prepare('SELECT country,COUNT(*) AS devices FROM devices WHERE last_seen>=? AND country IS NOT NULL GROUP BY country ORDER BY devices DESC').bind(now-30*86400).all(),
-    env.DB.prepare('SELECT level,COUNT(DISTINCT device_id) AS devices FROM study_depth_events WHERE day>=? GROUP BY level').bind(Math.floor(now/86400)-29).all()
+    env.DB.prepare('SELECT level,COUNT(DISTINCT device_id) AS devices,COUNT(*) AS minutes FROM study_depth_minutes WHERE minute>=? GROUP BY level').bind(since).all()
   ]);
   return {total:devices.n,active:active.n,estimatedMinutes30d:minutes.n,hourly:hourly.results,daily:daily.results,countries:country.results,studyDepth:depth.results};
 }
@@ -68,7 +69,7 @@ const out=document.getElementById('out'),status=document.getElementById('status'
 const escapeText=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number.isFinite(Number(x))?Math.max(0,Number(x)):0;
 function bars(rows,key){if(!Array.isArray(rows)||!rows.length)return '<div class="empty">No data yet.</div>';const max=Math.max(1,...rows.map(x=>number(x.devices)));return rows.map(x=>{const label=key==='hour'?String(number(x.hour)).padStart(2,'0')+':00':x[key];const n=number(x.devices);return '<div class="bar"><span class="bar-label">'+escapeText(label)+'</span><div class="track" aria-hidden="true"><div class="fill" style="width:'+Math.round(n/max*100)+'%"></div></div><span class="bar-value">'+n+'</span></div>'}).join('')}
-function render(d){out.innerHTML='<div class="metrics"><section class="metric"><span class="metric-label">Total browsers</span><strong class="metric-value">'+number(d.total)+'</strong><span class="metric-note">With analytics enabled</span></section><section class="metric"><span class="metric-label">Active browsers</span><strong class="metric-value">'+number(d.active)+'</strong><span class="metric-note">In the last 5 minutes</span></section><section class="metric"><span class="metric-label">Estimated hours</span><strong class="metric-value">'+(number(d.estimatedMinutes30d)/60).toFixed(1)+'</strong><span class="metric-note">Over the last 30 days</span></section></div><div class="charts"><section class="panel panel-wide"><div class="panel-header"><div><h3>Activity by hour</h3><p>Distinct browsers per hour; a browser can appear in more than one hour.</p></div><span class="tag">UTC · 30 DAYS</span></div><div class="chart">'+bars(d.hourly,'hour')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Daily activity</h3><p>Distinct browsers each day.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+bars(d.daily,'day')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Study depth</h3><p>Browsers selecting each level; one browser can choose more than one. UTC calendar days.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+bars(['simple','moderate','deep'].map(level=>({level:level.charAt(0).toUpperCase()+level.slice(1),devices:(Array.isArray(d.studyDepth)?d.studyDepth:[]).find(row=>row.level===level)?.devices||0})),'level')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Countries</h3><p>Estimated from connection, by country code.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+bars(d.countries,'country')+'</div></section></div>'}
+function render(d){out.innerHTML='<div class="metrics"><section class="metric"><span class="metric-label">Total browsers</span><strong class="metric-value">'+number(d.total)+'</strong><span class="metric-note">With analytics enabled</span></section><section class="metric"><span class="metric-label">Active browsers</span><strong class="metric-value">'+number(d.active)+'</strong><span class="metric-note">In the last 5 minutes</span></section><section class="metric"><span class="metric-label">Estimated hours</span><strong class="metric-value">'+(number(d.estimatedMinutes30d)/60).toFixed(1)+'</strong><span class="metric-note">Over the last 30 days</span></section></div><div class="charts"><section class="panel panel-wide"><div class="panel-header"><div><h3>Activity by hour</h3><p>Distinct browsers per hour; a browser can appear in more than one hour.</p></div><span class="tag">UTC · 30 DAYS</span></div><div class="chart">'+bars(d.hourly,'hour')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Daily activity</h3><p>Distinct browsers each day.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+bars(d.daily,'day')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Study depth</h3><p>Distinct active browsers and estimated hours. A browser can use more than one level; time is approximate.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+['simple','moderate','deep'].map(level=>{const row=(Array.isArray(d.studyDepth)?d.studyDepth:[]).find(x=>x.level===level)||{};return '<div class="bar"><span class="bar-label">'+escapeText(level.charAt(0).toUpperCase()+level.slice(1))+'</span><span>'+number(row.devices)+' browsers</span><span class="bar-value">'+(number(row.minutes)/60).toFixed(1)+' h</span></div>'}).join('')+'</div></section><section class="panel"><div class="panel-header"><div><h3>Countries</h3><p>Estimated from connection, by country code.</p></div><span class="tag">30 DAYS</span></div><div class="chart">'+bars(d.countries,'country')+'</div></section></div>'}
 async function load(){refresh.disabled=true;status.textContent='';try{const r=await fetch('/private/api/stats',{cache:'no-store'});if(!r.ok)throw Error();render(await r.json());status.textContent='Updated just now.'}catch(e){if(!out.querySelector('.metrics'))out.innerHTML='<div class="empty">Unable to load analytics.</div>';status.textContent='Could not refresh analytics. Please try again.'}finally{refresh.disabled=false}}refresh.addEventListener('click',load);load();
 </script></body></html>`;
 export default {
@@ -84,5 +85,5 @@ export default {
   }
   return json({error:'Not found'},404);
  },
- async scheduled(controller,env,ctx){if(!env.DB)return;const cutoff=Math.floor(Date.now()/60000)-90*1440,day=Math.floor(Date.now()/86400000)-89;ctx.waitUntil((async()=>{await ensureDepthTable(env);await env.DB.batch([env.DB.prepare('DELETE FROM activity_minutes WHERE minute<?').bind(cutoff),env.DB.prepare('DELETE FROM study_depth_events WHERE day<?').bind(day)])})())}
+ async scheduled(controller,env,ctx){if(!env.DB)return;const cutoff=Math.floor(Date.now()/60000)-90*1440,day=Math.floor(Date.now()/86400000)-89;ctx.waitUntil((async()=>{await ensureDepthTable(env);await env.DB.batch([env.DB.prepare('DELETE FROM activity_minutes WHERE minute<?').bind(cutoff),env.DB.prepare('DELETE FROM study_depth_events WHERE day<?').bind(day),env.DB.prepare('DELETE FROM study_depth_minutes WHERE minute<?').bind(cutoff)])})())}
 };

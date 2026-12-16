@@ -21,3 +21,11 @@ CREATE TABLE IF NOT EXISTS study_depth_events (
   level TEXT NOT NULL,
   PRIMARY KEY (device_id, day, level)
 );
+
+-- Estimated active minutes per browser and study level (UTC).
+CREATE TABLE IF NOT EXISTS study_depth_minutes (
+  device_id TEXT NOT NULL,
+  minute INTEGER NOT NULL,
+  level TEXT NOT NULL,
+  PRIMARY KEY (device_id, minute, level)
+);
