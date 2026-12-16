@@ -13,3 +13,11 @@ CREATE TABLE IF NOT EXISTS activity_minutes (
   PRIMARY KEY (device_id, minute)
 );
 CREATE INDEX IF NOT EXISTS activity_by_minute ON activity_minutes(minute);
+
+-- One record per browser, UTC day and explicitly chosen study level.
+CREATE TABLE IF NOT EXISTS study_depth_events (
+  device_id TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  level TEXT NOT NULL,
+  PRIMARY KEY (device_id, day, level)
+);
