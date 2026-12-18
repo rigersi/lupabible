@@ -2122,6 +2122,68 @@
         "en": "Fasting",
         "sq": "Agjërimi"
       },
+      "desc": {
+        "en": "True fasting comes from returning to God with all your heart.",
+        "sq": "Agjërimi i vërtetë buron nga kthimi te Perëndia me gjithë zemër."
+      },
+      "groups": [
+        {
+          "title": { "en": "Repentance & Humility", "sq": "Pendim dhe përulësi" },
+          "refs": [
+            { "b": "Joel", "c1": 2, "v1": 12, "c2": 2, "v2": 13 },
+            { "b": "Dan", "c1": 9, "v1": 3 },
+            { "b": "Ps", "c1": 35, "v1": 13 }
+          ]
+        },
+        {
+          "title": { "en": "Seeking Guidance", "sq": "Kërkim i udhëzimit" },
+          "refs": [
+            { "b": "Ezra", "c1": 8, "v1": 21, "c2": 8, "v2": 23 },
+            { "b": "Acts", "c1": 13, "v1": 2, "c2": 13, "v2": 3 }
+          ]
+        },
+        {
+          "title": { "en": "Spiritual Warfare", "sq": "Luftë shpirtërore" },
+          "refs": [
+            { "b": "Matt", "c1": 17, "v1": 21 },
+            { "b": "Mark", "c1": 9, "v1": 29 }
+          ]
+        },
+        {
+          "title": { "en": "Intercession", "sq": "Ndërmjetësim" },
+          "refs": [
+            { "b": "Esth", "c1": 4, "v1": 16 },
+            { "b": "2Sam", "c1": 12, "v1": 16 }
+          ]
+        },
+        {
+          "title": { "en": "Renewal & Restoration", "sq": "Përtëritje dhe restaurim" },
+          "refs": [
+            { "b": "Isa", "c1": 58, "v1": 6, "c2": 58, "v2": 11 }
+          ]
+        },
+        {
+          "title": { "en": "Corporate Fasting", "sq": "Agjërim në bashkësi" },
+          "refs": [
+            { "b": "Joel", "c1": 1, "v1": 14 },
+            { "b": "Acts", "c1": 13, "v1": 2, "c2": 13, "v2": 3 }
+          ]
+        },
+        {
+          "title": { "en": "Mourning & Sorrow", "sq": "Vajtim dhe pikëllim" },
+          "refs": [
+            { "b": "1Sam", "c1": 31, "v1": 13 },
+            { "b": "2Sam", "c1": 1, "v1": 12 }
+          ]
+        },
+        {
+          "title": { "en": "National Humbling", "sq": "Përulje kombëtare" },
+          "refs": [
+            { "b": "2Chr", "c1": 20, "v1": 3 },
+            { "b": "Jonah", "c1": 3, "v1": 5, "c2": 3, "v2": 10 }
+          ]
+        }
+      ],
       "refs": []
     },
     {
